@@ -2,9 +2,9 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 
 export const action = async ({ request }) => {
-  // authenticate.webhook »á×Ô¶¯Ð£Ñé HMAC Ç©Ãû£º
-  // Ç©ÃûÎÞÐ§Ê±×Ô¶¯Å×³ö 401 Unauthorized Response£»Ç©ÃûÓÐÐ§Ê±½âÎö³ö topic ºÍ shop
-  const { shop, topic } = await authenticate.webhook(request);
+  // authenticate.webhook ä¼šè‡ªåŠ¨æ ¡éªŒ HMAC ç­¾åï¼š
+  // ç­¾åæ— æ•ˆæ—¶è‡ªåŠ¨æŠ›å‡º 401 Unauthorized Responseï¼›ç­¾åæœ‰æ•ˆæ—¶è§£æžå‡º topic å’Œ shop
+  const { shop, topic, payload } = await authenticate.webhook(request);
 
   console.log(`Received ${topic} webhook for ${shop}`);
 
@@ -12,12 +12,33 @@ export const action = async ({ request }) => {
     case "APP_UNINSTALLED":
     case "SHOP_REDACT":
       if (shop) {
+        await db.waitlistEntry.deleteMany({ where: { shop } });
         await db.session.deleteMany({ where: { shop } });
       }
       break;
     case "CUSTOMERS_DATA_REQUEST":
+      if (shop && payload?.customer?.email) {
+        const count = await db.waitlistEntry.count({
+          where: { shop, email: payload.customer.email.toLowerCase() },
+        });
+        console.log(`GDPR data request for ${shop}: ${count} waitlist entries found`);
+      }
+      break;
     case "CUSTOMERS_REDACT":
-      // ±¾Ó¦ÓÃ²»´æ´¢ÈÎºÎ¿Í»§¸öÈËÊý¾Ý£¬Ð£Ñé HMAC ºóÖ±½Ó·µ»Ø 200 ¼´¿É
+      if (shop && payload?.customer) {
+        const orConditions = [];
+        if (payload.customer.email) {
+          orConditions.push({ email: payload.customer.email.toLowerCase() });
+        }
+        if (payload.customer.phone) {
+          orConditions.push({ phone: payload.customer.phone });
+        }
+        if (orConditions.length > 0) {
+          await db.waitlistEntry.deleteMany({
+            where: { shop, OR: orConditions },
+          });
+        }
+      }
       break;
     default:
       break;

@@ -6,7 +6,6 @@ embedded = true
 
 [build]
 automatically_update_urls_on_dev = false
-include_config_on_deploy = true
 
 [webhooks]
 api_version = "2027-01"
@@ -20,7 +19,12 @@ api_version = "2027-01"
   uri = "/webhooks/compliance"
 
 [access_scopes]
-scopes = "read_products"
+scopes = "read_products,write_app_proxy"
+
+[app_proxy]
+url = "/api/waitlist"
+prefix = "apps"
+subpath = "waitlistkit"
 
 [auth]
 redirect_urls = [

@@ -32,3 +32,21 @@ model Session {
   refreshToken        String?
   refreshTokenExpires DateTime?
 }
+
+model WaitlistEntry {
+  id           String   @id @default(cuid())
+  shop         String
+  productId    String
+  productTitle String
+  variantId    String
+  variantTitle String
+  sku          String?
+  email        String?
+  phone        String?
+  status       String   @default("WAITING")
+  createdAt    DateTime @default(now())
+
+  @@index([shop])
+  @@index([shop, variantId])
+  @@index([shop, email])
+}

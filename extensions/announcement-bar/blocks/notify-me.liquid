@@ -1,0 +1,501 @@
+{% assign cfg = app.metafields.waitlistkit.settings.value %}
+{% assign is_active = true %}
+{% if cfg != blank and cfg.active == false %}
+  {% assign is_active = false %}
+{% endif %}
+
+{% if is_active and request.page_type == 'product' and product != blank %}
+  {% assign btn_label = cfg.buttonLabel | default: 'Notify Me' %}
+  {% assign modal_title = cfg.modalTitle | default: 'Back in Stock Alert' %}
+  {% assign modal_subtitle = cfg.modalSubtitle | default: "Leave your email or phone number and we will notify you as soon as this item is restocked." %}
+  {% assign submit_label = cfg.submitLabel | default: 'Notify Me' %}
+  {% assign success_msg = cfg.successMessage | default: "Got it! We'll notify you as soon as it's back in stock." %}
+  {% assign collect_phone = true %}
+  {% if cfg != blank and cfg.collectPhone == false %}
+    {% assign collect_phone = false %}
+  {% endif %}
+  {% assign btn_bg = cfg.buttonBgColor | default: '#111827' %}
+  {% assign btn_text = cfg.buttonTextColor | default: '#ffffff' %}
+
+  <div
+    id="wl-notify-root"
+    hidden
+    data-product-id="{{ product.id }}"
+    data-product-title="{{ product.title | escape }}"
+    data-initial-variant-id="{{ product.selected_or_first_available_variant.id }}"
+    data-endpoint="/apps/waitlistkit"
+    data-collect-phone="{{ collect_phone }}"
+    data-success-message="{{ success_msg | escape }}"
+    style="--wl-btn-bg: {{ btn_bg }}; --wl-btn-text: {{ btn_text }};"
+  >
+    <div id="wl-btn-slot" class="wl-btn-slot" hidden>
+      <button type="button" id="wl-trigger-btn" class="wl-trigger-btn">
+        {{ btn_label | escape }}
+      </button>
+    </div>
+
+    <dialog id="wl-modal" class="wl-modal" aria-labelledby="wl-modal-title">
+      <div class="wl-modal-card">
+        <button
+          type="button"
+          id="wl-close-btn"
+          class="wl-close-btn"
+          aria-label="Close"
+        >
+          &times;
+        </button>
+
+        <h2 id="wl-modal-title" class="wl-modal-title">
+          {{ modal_title | escape }}
+        </h2>
+        <p id="wl-variant-summary" class="wl-variant-summary"></p>
+        <p class="wl-modal-subtitle">{{ modal_subtitle | escape }}</p>
+
+        <form id="wl-form" class="wl-form" novalidate>
+          <div class="wl-field">
+            <label for="wl-email" class="wl-label">Email address</label>
+            <input
+              type="email"
+              id="wl-email"
+              name="email"
+              class="wl-input"
+              placeholder="you@example.com"
+              autocomplete="email"
+            >
+          </div>
+
+          {% if collect_phone %}
+            <div class="wl-field">
+              <label for="wl-phone" class="wl-label">Phone number (optional)</label>
+              <input
+                type="tel"
+                id="wl-phone"
+                name="phone"
+                class="wl-input"
+                placeholder="+1 555 123 4567"
+                autocomplete="tel"
+              >
+            </div>
+          {% endif %}
+
+          <p id="wl-feedback" class="wl-feedback" role="status" aria-live="polite" hidden></p>
+
+          <button type="submit" id="wl-submit-btn" class="wl-submit-btn">
+            {{ submit_label | escape }}
+          </button>
+        </form>
+      </div>
+    </dialog>
+
+    <script type="application/json" id="wl-variants-json">
+      [
+        {%- for variant in product.variants -%}
+          {
+            "id": {{ variant.id | json }},
+            "title": {{ variant.title | json }},
+            "sku": {{ variant.sku | json }},
+            "available": {{ variant.available | json }},
+            "inventory_quantity": {{ variant.inventory_quantity | json }},
+            "inventory_management": {{ variant.inventory_management | json }},
+            "inventory_policy": {{ variant.inventory_policy | json }}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    </script>
+  </div>
+
+  {% stylesheet %}
+    .wl-btn-slot {
+      margin-top: 12px;
+      width: 100%;
+    }
+    .wl-btn-slot--floating {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 9998;
+      width: auto;
+      margin-top: 0;
+    }
+    .wl-trigger-btn {
+      width: 100%;
+      padding: 13px 20px;
+      background-color: var(--wl-btn-bg, #111827);
+      color: var(--wl-btn-text, #ffffff);
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .wl-btn-slot--floating .wl-trigger-btn {
+      width: auto;
+      padding: 12px 22px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    .wl-trigger-btn:hover {
+      opacity: 0.9;
+    }
+    .wl-modal {
+      padding: 0;
+      border: none;
+      border-radius: 14px;
+      max-width: 420px;
+      width: calc(100% - 32px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      background: #ffffff;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .wl-modal::backdrop {
+      background: rgba(17, 24, 39, 0.55);
+    }
+    .wl-modal-card {
+      padding: 24px;
+      position: relative;
+    }
+    .wl-close-btn {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: transparent;
+      border: none;
+      font-size: 24px;
+      line-height: 1;
+      color: #6b7280;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .wl-close-btn:hover {
+      color: #111827;
+    }
+    .wl-modal-title {
+      margin: 0 28px 6px 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .wl-variant-summary {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+    }
+    .wl-modal-subtitle {
+      margin: 0 0 18px 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #6b7280;
+    }
+    .wl-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .wl-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .wl-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+    }
+    .wl-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      outline: none;
+      color: #111827;
+      background: #ffffff;
+    }
+    .wl-input:focus {
+      border-color: var(--wl-btn-bg, #111827);
+      box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.1);
+    }
+    .wl-feedback {
+      margin: 2px 0 0 0;
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 9px 12px;
+      border-radius: 8px;
+    }
+    .wl-feedback--error {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .wl-feedback--success {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .wl-submit-btn {
+      width: 100%;
+      margin-top: 4px;
+      padding: 12px 18px;
+      background-color: var(--wl-btn-bg, #111827);
+      color: var(--wl-btn-text, #ffffff);
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .wl-submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  {% endstylesheet %}
+
+  <script>
+    (function () {
+      function initWaitlistWidget() {
+        var root = document.getElementById('wl-notify-root');
+        if (!root || root.dataset.initialized === 'true') return;
+        root.dataset.initialized = 'true';
+
+        var dataEl = document.getElementById('wl-variants-json');
+        var btnSlot = document.getElementById('wl-btn-slot');
+        var triggerBtn = document.getElementById('wl-trigger-btn');
+        var modal = document.getElementById('wl-modal');
+        var closeBtn = document.getElementById('wl-close-btn');
+        var form = document.getElementById('wl-form');
+        var emailInput = document.getElementById('wl-email');
+        var phoneInput = document.getElementById('wl-phone');
+        var feedbackEl = document.getElementById('wl-feedback');
+        var submitBtn = document.getElementById('wl-submit-btn');
+        var variantSummary = document.getElementById('wl-variant-summary');
+
+        if (!dataEl || !btnSlot || !triggerBtn || !modal || !form) return;
+
+        var variants = [];
+        try {
+          variants = JSON.parse(dataEl.textContent || '[]');
+        } catch (e) {
+          return;
+        }
+        if (!variants.length) return;
+
+        var productId = root.dataset.productId || '';
+        var productTitle = root.dataset.productTitle || 'Product';
+        var endpoint = root.dataset.endpoint || '/apps/waitlistkit';
+        var defaultSuccessMsg = root.dataset.successMessage || "Got it! We'll notify you as soon as it's back in stock.";
+
+        var variantMap = {};
+        for (var i = 0; i < variants.length; i++) {
+          variantMap[String(variants[i].id)] = variants[i];
+        }
+
+        var currentVariant = null;
+
+        function mountButtonSlot() {
+          var productForms = document.querySelectorAll('form[action*="/cart/add"]');
+          var targetForm = null;
+          for (var i = 0; i < productForms.length; i++) {
+            var f = productForms[i];
+            if (f.querySelector('button[type="submit"], input[type="submit"], [name="add"]')) {
+              targetForm = f;
+              break;
+            }
+          }
+          if (targetForm) {
+            btnSlot.classList.remove('wl-btn-slot--floating');
+            if (btnSlot.parentNode !== targetForm.parentNode) {
+              targetForm.parentNode.insertBefore(btnSlot, targetForm.nextSibling);
+            }
+          } else {
+            btnSlot.classList.add('wl-btn-slot--floating');
+            if (btnSlot.parentNode !== document.body) {
+              document.body.appendChild(btnSlot);
+            }
+          }
+        }
+
+        function isOutOfStock(variant) {
+          if (!variant) return false;
+          if (variant.available === false) return true;
+          if (
+            variant.inventory_management &&
+            variant.inventory_policy !== 'continue' &&
+            typeof variant.inventory_quantity === 'number' &&
+            variant.inventory_quantity <= 0
+          ) {
+            return true;
+          }
+          return false;
+        }
+
+        function resolveCurrentVariantId() {
+          var params = new URLSearchParams(window.location.search);
+          var urlVariant = params.get('variant');
+          if (urlVariant && variantMap[String(urlVariant)]) {
+            return String(urlVariant);
+          }
+          var idInputs = document.querySelectorAll(
+            'form[action*="/cart/add"] input[name="id"], form[action*="/cart/add"] select[name="id"]'
+          );
+          for (var i = 0; i < idInputs.length; i++) {
+            var val = idInputs[i].value;
+            if (val && variantMap[String(val)]) {
+              return String(val);
+            }
+          }
+          return String(root.dataset.initialVariantId || variants[0].id);
+        }
+
+        function setFeedback(text, isError) {
+          feedbackEl.textContent = text;
+          feedbackEl.className = 'wl-feedback ' + (isError ? 'wl-feedback--error' : 'wl-feedback--success');
+          feedbackEl.hidden = false;
+        }
+
+        function clearFeedback() {
+          feedbackEl.textContent = '';
+          feedbackEl.hidden = true;
+        }
+
+        function syncVariantState() {
+          var nextId = resolveCurrentVariantId();
+          var variant = variantMap[nextId] || variants[0];
+          currentVariant = variant;
+
+          if (isOutOfStock(variant)) {
+            btnSlot.hidden = false;
+          } else {
+            btnSlot.hidden = true;
+          }
+        }
+
+        function openModal() {
+          if (!currentVariant) return;
+          var label =
+            currentVariant.title && currentVariant.title !== 'Default Title'
+              ? productTitle + ' — ' + currentVariant.title
+              : productTitle;
+          variantSummary.textContent = label;
+          clearFeedback();
+          submitBtn.disabled = false;
+          if (typeof modal.showModal === 'function') {
+            modal.showModal();
+          } else {
+            modal.setAttribute('open', 'open');
+          }
+          if (emailInput) emailInput.focus();
+        }
+
+        function closeModal() {
+          if (typeof modal.close === 'function') {
+            modal.close();
+          } else {
+            modal.removeAttribute('open');
+          }
+        }
+
+        triggerBtn.addEventListener('click', openModal);
+        closeBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeModal();
+        });
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!currentVariant) return;
+
+          var email = emailInput ? emailInput.value.trim() : '';
+          var phone = phoneInput ? phoneInput.value.trim() : '';
+
+          if (!email && !phone) {
+            setFeedback('Please enter an email address or phone number.', true);
+            return;
+          }
+
+          clearFeedback();
+          submitBtn.disabled = true;
+
+          fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              productId: String(productId),
+              productTitle: productTitle,
+              variantId: String(currentVariant.id),
+              variantTitle: currentVariant.title || 'Default Title',
+              sku: currentVariant.sku || '',
+              email: email,
+              phone: phone,
+            }),
+          })
+            .then(function (res) {
+              return res.json().then(function (data) {
+                return { status: res.status, data: data };
+              });
+            })
+            .then(function (result) {
+              if (result.data && result.data.ok) {
+                setFeedback(result.data.message || defaultSuccessMsg, false);
+                if (emailInput) emailInput.value = '';
+                if (phoneInput) phoneInput.value = '';
+              } else {
+                setFeedback(
+                  (result.data && result.data.error) || 'Could not save your request. Please try again.',
+                  true
+                );
+                submitBtn.disabled = false;
+              }
+            })
+            .catch(function () {
+              setFeedback('Network error. Please try again.', true);
+              submitBtn.disabled = false;
+            });
+        });
+
+        mountButtonSlot();
+        syncVariantState();
+
+        document.addEventListener('change', function () {
+          window.setTimeout(syncVariantState, 40);
+        });
+        document.addEventListener('click', function () {
+          window.setTimeout(syncVariantState, 80);
+        });
+        window.addEventListener('popstate', syncVariantState);
+        document.addEventListener('variant:change', syncVariantState);
+        document.addEventListener('variant:changed', syncVariantState);
+
+        var origReplaceState = window.history.replaceState;
+        if (typeof origReplaceState === 'function') {
+          window.history.replaceState = function () {
+            var res = origReplaceState.apply(this, arguments);
+            window.setTimeout(syncVariantState, 20);
+            return res;
+          };
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initWaitlistWidget);
+      } else {
+        initWaitlistWidget();
+      }
+    })();
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Waitlist Notify Me",
+  "target": "body",
+  "settings": []
+}
+{% endschema %}

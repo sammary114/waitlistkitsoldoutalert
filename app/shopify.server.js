@@ -6,7 +6,7 @@ import {
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
 
-const defaultScopes = ["read_products", "write_products"];
+const defaultScopes = ["read_products", "write_app_proxy"];
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,

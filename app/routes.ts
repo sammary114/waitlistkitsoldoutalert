@@ -5,6 +5,7 @@ export default [
   layout("routes/app.jsx", [
     route("app", "routes/app._index.jsx"),
   ]),
+  route("api/waitlist", "routes/api.waitlist.jsx"),
   route("privacy", "routes/privacy.jsx"),
   route("webhooks/*", "routes/webhooks.$.jsx"),
   route("auth/*", "routes/auth.$.jsx"),

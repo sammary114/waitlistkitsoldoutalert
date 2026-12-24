@@ -6,16 +6,18 @@ export default function PrivacyPolicy() {
       <h2>1. Information We Collect</h2>
       <p>
         When you install <strong>Waitlistkitsoldoutalert</strong> (available at <a href="https://waitlistkitsoldoutalert.shop">https://waitlistkitsoldoutalert.shop</a>),
-        we access store settings and basic catalog data via the Shopify API solely to provide app functionality on your storefront.
+        we access store settings and basic catalog data via the Shopify API solely to provide the back-in-stock alert widget on your storefront.
+        When a shopper voluntarily submits the &ldquo;Notify Me&rdquo; form on an out-of-stock variant, we store the contact email address and/or phone number they provide along with the requested product and variant details.
       </p>
       <h2>2. How We Use Information</h2>
       <p>
-        We use store settings and metafields exclusively to render the storefront widget and support your store.
-        We never sell, rent, or share merchant or customer data with third parties.
+        We use waitlist registrations exclusively to display out-of-stock demand leaderboards and contact records to the store merchant inside the Shopify Admin.
+        We never sell, rent, or share merchant or shopper data with third parties.
       </p>
       <h2>3. Data Retention &amp; Deletion</h2>
       <p>
-        Upon uninstalling the app, all store session records are deleted in accordance with Shopify GDPR compliance webhooks.
+        Merchants may delete individual registration records at any time from the app dashboard.
+        Upon uninstalling the app or receiving a GDPR redaction request, all corresponding store and shopper records are permanently deleted.
       </p>
       <h2>4. Contact Us</h2>
       <p>For questions about this Privacy Policy, contact us at <strong>support@waitlistkitsoldoutalert.shop</strong>.</p>
